@@ -1,7 +1,7 @@
 # 目遇 · Ocula（Galgame 手环手机端，包名 `vn_phone`）
 
 Flutter 3.50 + Material 3 Expressive + Riverpod 3 + Rust（`vn_core`，flutter_rust_bridge 2.13）。
-职责：浏览 GitHub 清单、导入加密 `.zip`（兼容旧 `.vpkg`）并自动解密到本地、把资源分片传给手环。设计文档、品牌母版与打包工具见 [`hrk666666/ocula-docs`](https://github.com/hrk666666/ocula-docs)，手环端见 [`hrk666666/ocula-band`](https://github.com/hrk666666/ocula-band)，分发清单见 [`hrk666666/vn-catalog`](https://github.com/hrk666666/vn-catalog)，官网见 [`hrk666666/ocula-site`](https://github.com/hrk666666/ocula-site)。
+职责：浏览 GitHub 清单、导入加密 `.zip`（兼容旧 `.vpkg`）并自动解密到本地、把资源分片传给手环。加密包格式与打包规范见 [`docs/游戏包制作规范.md`](docs/游戏包制作规范.md)；设计文档、品牌母版、打包工具与发布 SOP 存于私有仓库，不对外公开。手环端见 [`hrk666666/ocula-band`](https://github.com/hrk666666/ocula-band)，分发清单见 [`hrk666666/vn-catalog`](https://github.com/hrk666666/vn-catalog)，官网见 [`hrk666666/ocula-site`](https://github.com/hrk666666/ocula-site)。
 
 ## 开源边界
 
@@ -13,7 +13,7 @@ Flutter 3.50 + Material 3 Expressive + Riverpod 3 + Rust（`vn_core`，flutter_r
 
 ## 品牌与图标
 
-名称「目遇」出自《赤壁赋》「目遇之而成色」，英文 `Ocula`（拉丁 `oculus`，眼）；图标是一只眼、瞳孔为引号形螺旋的一笔画，白底。母版与生成脚本在 `../brand/`（`brand/tools/make_icons.py` 生成 mipmap 传统图标、圆形图标、`mipmap-anydpi-v26` 自适应图标与 108dp 前景），改稿后重跑该脚本即可。
+名称「目遇」出自《赤壁赋》「目遇之而成色」，英文 `Ocula`（拉丁 `oculus`，眼）；图标是一只眼、瞳孔为引号形螺旋的一笔画，白底。母版与生成脚本在私有仓库的 `brand/`（`brand/tools/make_icons.py` 生成 mipmap 传统图标、圆形图标、`mipmap-anydpi-v26` 自适应图标与 108dp 前景），改稿后重跑该脚本即可；工程内已包含生成后的图标资源。
 
 ## 目录约定
 
