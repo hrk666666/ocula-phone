@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "ui-standards-tokens": {
+      "commit": "a7f2fc5cbd389b09d08f10a8cddf88d20cd6e116",
+      "computedHash": "f4948141927ac9dc6caa4f42b1504077445d40ec356eda8463c2493f093a0cfa",
+      "skillPath": ".claude/skills/ui-standards-tokens/SKILL.md",
+      "source": "kumaran-is/claude-code-onboarding",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

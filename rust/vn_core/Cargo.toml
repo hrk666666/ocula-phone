@@ -1,0 +1,20 @@
+[package]
+name = "vn_core"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+# flutter_rust_bridge 需要 cdylib/staticlib 供 Flutter 链接，rlib 供测试
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[dependencies]
+anyhow = "1.0.105"
+blake3 = "1.8.9"
+flutter_rust_bridge = "=2.13.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+thiserror = "2.0.21"
+zip = { version = "9.9.0", default-features = false, features = ["aes-crypto", "deflate", "zstd"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"
