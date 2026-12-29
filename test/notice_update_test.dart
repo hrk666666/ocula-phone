@@ -24,8 +24,8 @@ import 'package:vn_phone/features/shell/startup_gate.dart';
 
 const AppRelease _newRelease = AppRelease(
   package: 'com.hrk.vn.band',
-  versionName: '26.12.30',
-  versionCode: 261230,
+  versionName: '26.12.31',
+  versionCode: 261231,
   url: 'https://pan.quark.cn/s/new-version',
   minSupportedVersionCode: 261222,
   notes: '## 新功能\n\n- 公告中心\n- **自动检查更新**',
@@ -236,7 +236,7 @@ void main() {
       expect(d1.mandatory, isFalse);
       // 已忽略同版本 → 不再提示
       expect(
-        decideUpdate(_newRelease, currentVersionCode: 261222, skippedVersionCode: 261230)
+        decideUpdate(_newRelease, currentVersionCode: 261222, skippedVersionCode: 261231)
             .hasUpdate,
         isFalse,
       );
@@ -430,21 +430,21 @@ void main() {
         child: const MaterialApp(home: AboutPage(autoCheck: false)),
       ));
       await waitFor(
-          tester, () => find.text('发现新版本 26.12.30').evaluate().isNotEmpty);
+          tester, () => find.text('发现新版本 26.12.31').evaluate().isNotEmpty);
 
-      expect(find.text('版本 26.12.29 (261229)'), findsOneWidget);
-      expect(find.text('发现新版本 26.12.30'), findsOneWidget);
+      expect(find.text('版本 26.12.30 (261230)'), findsOneWidget);
+      expect(find.text('发现新版本 26.12.31'), findsOneWidget);
       expect(find.text('前往网盘下载'), findsOneWidget);
       expect(find.textContaining('新功能', findRichText: true), findsOneWidget);
 
       await tester.tap(find.text('忽略此版本'));
-      await waitFor(tester, () => find.text('已忽略 26.12.30').evaluate().isNotEmpty);
+      await waitFor(tester, () => find.text('已忽略 26.12.31').evaluate().isNotEmpty);
       expect(find.text('前往网盘下载'), findsNothing);
       await waitFor(tester, () => stateContains('"skippedVersionCode":2'));
 
       await tester.tap(find.text('恢复更新提示'));
       await waitFor(
-          tester, () => find.text('发现新版本 26.12.30').evaluate().isNotEmpty);
+          tester, () => find.text('发现新版本 26.12.31').evaluate().isNotEmpty);
       await waitFor(tester, () => stateContains('"skippedVersionCode":0'));
     });
 
@@ -506,10 +506,10 @@ void main() {
         child: const MaterialApp(home: NoticeCenterPage()),
       ));
       await waitFor(
-          tester, () => find.text('发现新版本 26.12.30').evaluate().isNotEmpty);
+          tester, () => find.text('发现新版本 26.12.31').evaluate().isNotEmpty);
 
       expect(find.text('公告与消息'), findsOneWidget);
-      expect(find.text('发现新版本 26.12.30'), findsOneWidget);
+      expect(find.text('发现新版本 26.12.31'), findsOneWidget);
       expect(find.text('前往网盘下载'), findsOneWidget);
       expect(find.text('发布公告'), findsOneWidget);
       expect(find.text('导入指南'), findsOneWidget);
@@ -640,7 +640,7 @@ void main() {
       expect(find.text('公告与消息'), findsOneWidget);
       expect(find.text('有 1 条未读公告'), findsOneWidget);
       expect(find.text('更新与关于'), findsOneWidget);
-      expect(find.text('发现新版本 26.12.30'), findsOneWidget);
+      expect(find.text('发现新版本 26.12.31'), findsOneWidget);
     });
 
     testWidgets('启动闸门：先弹未读公告，关闭后再弹非强制更新', (WidgetTester tester) async {
@@ -664,7 +664,7 @@ void main() {
           tester, () => find.text('发现新版本').evaluate().isNotEmpty);
       await waitFor(
           tester, () => find.text('发布公告').evaluate().isEmpty);
-      expect(find.text('v26.12.30'), findsOneWidget);
+      expect(find.text('v26.12.31'), findsOneWidget);
       expect(find.text('稍后'), findsOneWidget);
     });
 
@@ -674,7 +674,7 @@ void main() {
         versionName: '26.12.31',
         versionCode: 261231,
         url: 'https://pan.quark.cn/s/forced',
-        minSupportedVersionCode: 261230,
+        minSupportedVersionCode: 261231,
         notes: '## 必须升级',
       );
       await tester.pumpWidget(ProviderScope(

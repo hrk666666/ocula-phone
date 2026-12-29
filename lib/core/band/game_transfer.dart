@@ -196,8 +196,8 @@ class GameTransfer extends ChangeNotifier {
   }
 
   /// 手机端握手版本：与手环端 rpk 同号（按日期发版：YY.M.D）。
-  static const int phoneVersion = 261229;
-  static const String phoneVersionName = '26.12.29';
+  static const int phoneVersion = 261230;
+  static const String phoneVersionName = '26.12.30';
 
   /// 手环端最低可协商版本（对齐弦电子书 MIN_BAND_VERSION_CODE = 260418）。
   static const int minBandVersion = 260418;
