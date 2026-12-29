@@ -46,6 +46,7 @@ fn main() {
         game_id: "sample-game".to_string(),
         title: "样例作品".to_string(),
         version_code: 1,
+        min_client_version_code: 0,
         key_id: "sample-key".to_string(),
         file_list: entries,
     };

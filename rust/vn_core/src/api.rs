@@ -8,7 +8,7 @@ use crate::package::{extract_package as extract_package_impl, inspect_package as
 use crate::package::{ExtractReport, PackageInfo};
 use crate::scan::{scan_dir as scan_dir_impl, ScannedFile};
 
-/// 只读包信息：解析明文 manifest、校验 manifest.json.b3，不解密正文。
+/// 只读包信息：v3 先解开外层壳，再解析内层 manifest 并校验 manifest.json.b3，不解密正文。
 pub fn inspect_package(package_path: String) -> Result<PackageInfo, String> {
     inspect_package_impl(&package_path).map_err(|e| e.to_string())
 }
@@ -38,7 +38,7 @@ pub fn package_password(game_id: String, key_id: String) -> String {
     crate::crypto::derive_package_password(&game_id, &key_id)
 }
 
-/// 打包：把已就绪的内容目录打成 `.vpkg`（AES-256 + 明文清单）。
+/// 打包：把已就绪的内容目录打成 v3 标准 `.zip`（外层单条目加密壳 + 内层 AES-256 内容包）。
 ///
 /// 发布侧用（`examples/pack.rs` 或 App 内导出）；口令由 `packagePassword`
 /// 派生后传入，两端一致。

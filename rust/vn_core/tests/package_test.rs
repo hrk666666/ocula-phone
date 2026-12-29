@@ -26,6 +26,7 @@ fn build_package(dir: &Path, game_id: &str, files: &[(&str, &[u8])]) -> PathBuf 
         game_id: game_id.to_string(),
         title: "测试游戏".to_string(),
         version_code: 1,
+        min_client_version_code: 0,
         key_id: "k1".to_string(),
         file_list: entries,
     };
@@ -190,6 +191,7 @@ fn path_traversal_is_rejected() {
         game_id: "evil".into(),
         title: "x".into(),
         version_code: 1,
+        min_client_version_code: 0,
         key_id: "k1".into(),
         file_list: vec![ManifestEntry {
             path: "../evil.txt".into(),

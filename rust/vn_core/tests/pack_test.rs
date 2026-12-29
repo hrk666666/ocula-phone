@@ -1,6 +1,8 @@
 use std::fs;
+use std::io::{Cursor, Read};
 use std::path::Path;
 
+use vn_core::shell::{unwrap_payload, SHELL_ENTRY, SHELL_PASSWORD};
 use vn_core::{extract_package, inspect_package, pack_dir, CoreError};
 
 const PASSWORD: &str = "pack-test-password";
@@ -61,21 +63,46 @@ fn pack_then_inspect_and_extract_roundtrip() {
 }
 
 #[test]
-fn packed_entries_are_encrypted_and_manifest_is_plain() {
+fn outer_shell_hides_manifest_and_inner_body_is_encrypted() {
     let tmp = tempfile::tempdir().unwrap();
     let src = tmp.path().join("content");
     make_content(&src);
-    let pkg = tmp.path().join("demo.vpkg");
+    let pkg = tmp.path().join("demo.zip");
     pack_dir(&src, "demo-game", "示例", 1, "k01", PASSWORD, &pkg).unwrap();
 
     let file = fs::File::open(&pkg).unwrap();
-    let mut zip = zip::ZipArchive::new(file).unwrap();
-    let manifest_enc = { zip.by_name("manifest.json").unwrap().encrypted() };
-    assert!(!manifest_enc, "manifest.json 必须明文");
-    let hash_enc = { zip.by_name("manifest.json.b3").unwrap().encrypted() };
-    assert!(!hash_enc, "manifest.json.b3 必须明文");
-    let body_enc = { zip.by_index_raw(2).unwrap().encrypted() };
-    assert!(body_enc, "正文条目必须加密");
+    let mut outer = zip::ZipArchive::new(file).unwrap();
+    assert_eq!(outer.len(), 1, "外层只允许一个条目");
+    {
+        let e = outer.by_index_raw(0).unwrap();
+        assert_eq!(e.name().unwrap(), SHELL_ENTRY);
+        assert!(e.encrypted(), "外层壳条目必须加密");
+    }
+    assert!(outer.by_name("manifest.json").is_err(), "外层不得暴露清单");
+    let mut payload = Vec::new();
+    outer
+        .by_index_decrypt(0, SHELL_PASSWORD.as_bytes())
+        .unwrap()
+        .read_to_end(&mut payload)
+        .unwrap();
+    let inner = unwrap_payload(&payload).unwrap();
+    let mut zip = zip::ZipArchive::new(Cursor::new(inner)).unwrap();
+    assert!(!zip.by_name("manifest.json").unwrap().encrypted());
+    assert!(!zip.by_name("manifest.json.b3").unwrap().encrypted());
+    assert!(zip.by_index_raw(2).unwrap().encrypted());
+}
+
+#[test]
+fn random_padding_changes_package_size() {
+    let tmp = tempfile::tempdir().unwrap();
+    let src = tmp.path().join("content");
+    make_content(&src);
+    let a = tmp.path().join("a.zip");
+    let b = tmp.path().join("b.zip");
+    let ra = pack_dir(&src, "demo-game", "示例", 1, "k01", PASSWORD, &a).unwrap();
+    let rb = pack_dir(&src, "demo-game", "示例", 1, "k01", PASSWORD, &b).unwrap();
+    assert_ne!(ra.size, rb.size, "随机填充应打散包体积指纹");
+    assert!(ra.size.abs_diff(rb.size) > 1024, "体积差应显著");
 }
 
 #[test]

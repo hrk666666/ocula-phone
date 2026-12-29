@@ -70,7 +70,7 @@ void main() {
     );
   });
 
-  test('packDirectory：目录打成 .vpkg 后可被 inspectPackage 读出清单', () async {
+  test('packDirectory：目录打成 v3 加密壳后可被 inspectPackage 读出清单', () async {
     final Directory tmp = await Directory.systemTemp.createTemp('vn_pack_');
     addTearDown(() => tmp.delete(recursive: true));
     final Directory src = Directory('${tmp.path}/content');
@@ -95,7 +95,7 @@ void main() {
     final PackageInfo info = await svc.inspectPackage(pkg);
     expect(info.manifest.gameId, 'demo-pack');
     expect(info.manifest.versionCode, 7);
-    expect(info.manifest.minClientVersionCode, 261228);
+    expect(info.manifest.minClientVersionCode, 261230);
     expect(info.entryCount, 2);
     final List<String> paths =
         info.manifest.fileList.map((ManifestEntry e) => e.path).toList();

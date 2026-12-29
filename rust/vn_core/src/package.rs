@@ -1,5 +1,5 @@
 use std::fs::{self, File};
-use std::io::{Read, Seek, Write};
+use std::io::{Cursor, Read, Seek, Write};
 use std::path::{Component, Path, PathBuf};
 
 use serde::Serialize;
@@ -9,6 +9,7 @@ use zip::ZipArchive;
 use crate::checksum::{blake3_file, blake3_hex};
 use crate::error::CoreError;
 use crate::manifest::PackageManifest;
+use crate::shell::{unwrap_payload, SHELL_ENTRY, SHELL_PASSWORD};
 
 /// 明文清单文件名。
 pub const MANIFEST_NAME: &str = "manifest.json";
@@ -155,10 +156,25 @@ fn atomic_write(target: &Path, data: &[u8]) -> Result<(), CoreError> {
     Ok(())
 }
 
-/// 只读包信息（不解密正文）。
+/// 打开包并返回内层内容 ZIP。
+///
+/// 兼容两种格式：
+/// - v2：明文 `manifest.json` + `manifest.json.b3` + 各条目 AES-256，直接返回外层；
+/// - v3：外层单条目 `d` 加密壳（隐藏清单与条目名、带随机填充），解开后返回内层内容 ZIP。
+pub fn open_archive(package_path: &str) -> Result<ZipArchive<Cursor<Vec<u8>>>, CoreError> {
+    let raw = fs::read(package_path)?;
+    let mut outer = ZipArchive::new(Cursor::new(raw))?;
+    if outer.by_name(MANIFEST_NAME).is_ok() {
+        return Ok(outer);
+    }
+    let payload = read_entry(&mut outer, SHELL_ENTRY, SHELL_PASSWORD)?;
+    let inner = unwrap_payload(&payload)?;
+    Ok(ZipArchive::new(Cursor::new(inner))?)
+}
+
+/// 只读包信息（不解密正文；v3 仅解开外层元数据包壳）。
 pub fn inspect_package(package_path: &str) -> Result<PackageInfo, CoreError> {
-    let file = File::open(package_path)?;
-    let mut zip = ZipArchive::new(file)?;
+    let mut zip = open_archive(package_path)?;
     let (manifest, manifest_blake3) = load_manifest(&mut zip)?;
 
     let total_size: u64 = manifest.file_list.iter().map(|e| e.size).sum();
@@ -184,8 +200,7 @@ pub fn extract_package(
     password: &str,
     force: bool,
 ) -> Result<ExtractReport, CoreError> {
-    let file = File::open(package_path)?;
-    let mut zip = ZipArchive::new(file)?;
+    let mut zip = open_archive(package_path)?;
     let (manifest, _manifest_blake3) = load_manifest(&mut zip)?;
 
     let out_root = PathBuf::from(output_dir);

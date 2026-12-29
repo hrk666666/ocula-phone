@@ -12,6 +12,7 @@ pub mod manifest;
 pub mod package;
 pub mod pack;
 pub mod scan;
+pub mod shell;
 
 pub use crypto::derive_package_password;
 pub use error::CoreError;

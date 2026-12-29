@@ -1,15 +1,16 @@
-//! 打包：把解密态的目录打成 `.vpkg`（与 `package.rs` 的读取逻辑对称）。
+//! 打包：把解密态的目录打成标准 `.zip`（与 `package.rs` 的读取逻辑对称）。
 //!
-//! 格式（`PHONE_DESIGN_v2` §4）：
-//!   manifest.json        明文，`PackageManifest`（camelCase）
-//!   manifest.json.b3     明文，manifest 字节的 BLAKE3 十六进制
-//!   其余条目              WinZip AE-2 / AES-256 + deflate，条目名即相对路径
+//! v3 格式（外层混淆壳 + 内层内容包）：
+//!   外层 ZIP：单条目 `d`，WinZip AE-2 / AES-256 + Stored，
+//!             内容 = MAGIC + 随机填充长度 + 随机填充 + 内层 ZIP
+//!   内层 ZIP：manifest.json / manifest.json.b3 明文 + 其余条目 AES-256 加密
 //!
-//! 与读取端一致：清单里只有 `path/size/blake3`，不含内容；清单被篡改会被
-//! `manifest.json.b3` 拦下。写入先落 `.tmp` 再 rename，避免留下半截包。
+//! 外层壳口令固定、只隐藏元数据（作品名/清单/条目路径）并打散体积指纹；
+//! 正文保护仍由 `derive_package_password(gameId, keyId)` 派生的内层口令提供。
+//! 每次打包的随机填充与随机 salt 都不同，避免与旧版包产生字节/大小关联。
 
-use std::fs::{self, File};
-use std::io::Write;
+use std::fs;
+use std::io::{Cursor, Write};
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
@@ -20,10 +21,11 @@ use crate::checksum::{blake3_file, blake3_hex};
 use crate::error::CoreError;
 use crate::manifest::{ManifestEntry, PackageManifest};
 use crate::package::{MANIFEST_HASH_NAME, MANIFEST_NAME};
+use crate::shell::write_shell;
 
-/// 新包要求的最低手机端 versionCode（与 `pubspec.yaml` 的 `26.12.28+261228` 对齐）。
-/// 低于该版本的客户端无法识别 `.zip` 后缀与最低版本校验，导入时会被拒绝并提示升级。
-pub const MIN_CLIENT_VERSION_CODE: u32 = 261228;
+/// 新包要求的最低手机端 versionCode（与首个支持 v3 外壳的 `26.12.30+261230` 对齐）。
+/// 低于该版本的客户端无法解开 v3 外壳，导入时会被拒绝并提示升级。
+pub const MIN_CLIENT_VERSION_CODE: u32 = 261230;
 
 /// 打包结果（供发布脚本填 `catalog.json` 的 `package` 字段）。
 #[derive(Debug, Clone, Serialize)]
@@ -126,10 +128,9 @@ pub fn pack_dir(
     if let Some(parent) = out_path.parent() {
         fs::create_dir_all(parent)?;
     }
-    let tmp_path = out_path.with_extension("zip.tmp");
-    {
-        let file = File::create(&tmp_path)?;
-        let mut zw = ZipWriter::new(file);
+    // 内层内容包（明文清单 + 各条目 AES-256），完全兼容旧格式读取逻辑。
+    let inner_zip = {
+        let mut zw = ZipWriter::new(Cursor::new(Vec::new()));
 
         let plain: FileOptions<'_, '_, ()> =
             FileOptions::default().compression_method(CompressionMethod::Deflated);
@@ -145,12 +146,11 @@ pub fn pack_dir(
             zw.start_file(rel.as_str(), enc)?;
             zw.write_all(&fs::read(abs)?)?;
         }
-        zw.finish()?;
-    }
+        zw.finish()?.into_inner()
+    };
 
-    // 原子替换（同目录 rename）
-    fs::rename(&tmp_path, out_path)?;
-    let _ = fs::remove_file(&tmp_path);
+    // 外层单条目加密壳 + 随机填充，原子写入 out_path。
+    write_shell(&inner_zip, out_path)?;
 
     let size = fs::metadata(out_path)?.len();
     Ok(PackReport {
